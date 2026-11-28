@@ -55,7 +55,10 @@ rustup target add --toolchain "$DELTACHAT_RUST_TOOLCHAIN" \
   aarch64-linux-android armv7-linux-androideabi
 
 # Follow upstream's reproducible-build settings while pinning the NDK path too.
-PINNED_NDK_LINK="${TMPDIR:-/tmp}/android-ndk-root"
+# OpenSSL records the compiler command line (including this prefix) in .rodata, so
+# the path must be identical on every machine. Never derive it from TMPDIR: a
+# per-user temporary directory silently changes the artifact bytes.
+PINNED_NDK_LINK="/tmp/android-ndk-root"
 if [[ -e "$PINNED_NDK_LINK" && ! -L "$PINNED_NDK_LINK" ]]; then
   echo "Refusing to replace non-symlink $PINNED_NDK_LINK." >&2
   exit 1

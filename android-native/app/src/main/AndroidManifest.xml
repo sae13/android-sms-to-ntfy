@@ -119,6 +119,12 @@
             android:name=".update.UpdateActionReceiver"
             android:exported="false" />
 
+        <!-- Keep-alive watchdog: revives the forwarding service after a vendor kill -->
+        <receiver
+            android:name=".receiver.WatchdogReceiver"
+            android:exported="false"
+            android:enabled="true" />
+
     </application>
 
 </manifest>

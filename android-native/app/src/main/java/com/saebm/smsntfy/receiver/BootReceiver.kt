@@ -37,6 +37,10 @@ class BootReceiver : BroadcastReceiver() {
             context.startService(serviceIntent)
         }
 
+        // Re-arm the watchdog as well: after a vendor boot the service may be killed
+        // again before the user opens the app.
+        com.saebm.smsntfy.service.ServiceWatchdog.schedule(context)
+
         Log.d(TAG, "Foreground service started on boot")
     }
 }

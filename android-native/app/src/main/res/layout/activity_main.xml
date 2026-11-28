@@ -169,6 +169,15 @@
                     android:backgroundTint="@color/orange"
                     android:textColor="@color/black" />
 
+                <Button
+                    android:id="@+id/btnAutostart"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/open_autostart_settings"
+                    android:visibility="gone"
+                    android:backgroundTint="@color/orange"
+                    android:textColor="@color/black" />
+
             </LinearLayout>
 
             <LinearLayout

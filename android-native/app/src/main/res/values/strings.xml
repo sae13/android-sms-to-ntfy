@@ -29,6 +29,8 @@
     <string name="enable_call_forwarding">Enable Call Forwarding</string>
     <string name="battery_optimization_warning">Disable battery optimization for reliable service</string>
     <string name="open_battery_settings">Open Battery Settings</string>
+    <string name="open_autostart_settings">Enable Autostart (Xiaomi/MIUI)</string>
+    <string name="autostart_unavailable">Autostart settings are not available on this device</string>
     <string name="test_connection">Test Connection</string>
     <string name="save_settings">Save</string>
     <string name="deltachat_destination">Delta Chat destination</string>
