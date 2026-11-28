@@ -25,7 +25,7 @@ jobs:
             pinned_tag: v2.1.0
           - dependency: Delta Chat Android
             repository: deltachat/deltachat-android
-            pinned_tag: v2.59.1
+            pinned_tag: v2.69.0
     steps:
       - name: Find latest stable upstream release
         id: upstream

@@ -20,6 +20,7 @@ public class DcContext {
   public static final int DC_EVENT_CHAT_MODIFIED = 2020;
   public static final int DC_EVENT_CHAT_EPHEMERAL_TIMER_MODIFIED = 2021;
   public static final int DC_EVENT_CHAT_DELETED = 2023;
+  public static final int DC_EVENT_PINNED_MESSAGES_CHANGED = 2024;
   public static final int DC_EVENT_CONTACTS_CHANGED = 2030;
   public static final int DC_EVENT_LOCATION_CHANGED = 2035;
   public static final int DC_EVENT_CONFIGURE_PROGRESS = 2041;
@@ -58,8 +59,6 @@ public class DcContext {
   public static final int DC_QR_ASK_VERIFYGROUP = 202;
   public static final int DC_QR_ASK_JOIN_BROADCAST = 204;
   public static final int DC_QR_FPR_OK = 210;
-  public static final int DC_QR_FPR_MISMATCH = 220;
-  public static final int DC_QR_FPR_WITHOUT_ADDR = 230;
   public static final int DC_QR_ACCOUNT = 250;
   public static final int DC_QR_BACKUP2 = 252;
   public static final int DC_QR_BACKUP_TOO_NEW = 255;
@@ -330,14 +329,6 @@ public class DcContext {
 
   public void setMentionsEnabled(boolean enabled) {
     setConfigInt(CONFIG_MUTE_MENTIONS_IF_MUTED, enabled ? 0 : 1);
-  }
-
-  public String getName() {
-    String displayname = getConfig("displayname");
-    if (displayname.isEmpty()) {
-      displayname = getConfig("addr");
-    }
-    return displayname;
   }
 
   public boolean isTeamProfile() {

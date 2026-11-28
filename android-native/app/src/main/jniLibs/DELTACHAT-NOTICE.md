@@ -4,7 +4,7 @@ Delta Chat Android JNI native library
 This application bundles architecture-specific builds from:
 https://github.com/deltachat/deltachat-android
 
-Pinned Android release tag: v2.59.1
+Pinned Android release tag: v2.69.0
 Pinned Android source revision: 16077915337231143f9ae4c6fe7ed2fe920044b9
 Pinned core submodule revision: e322fdf157d8573db6e57aeefb7d3cdb1b272b19
 Build toolchain: Rust 1.91.1, Android NDK 26.3.11579264
@@ -18,8 +18,8 @@ Java loads only `libnative-utils.so`; no standalone `libdeltachat.so` is package
 
 SHA-256 (reproducible artifacts):
 
-- `arm64-v8a/libnative-utils.so`: `eba8ea11446226f0c45574e0f3f14843ff94c6490f650da8e05f24c4d439d007`
-- `armeabi-v7a/libnative-utils.so`: `bfccaea901ef438ba5bcfb3e7c3706813b50bc77f58bd471d2ab1715f24e44ac`
+- `arm64-v8a/libnative-utils.so`: `f01fca8b3f8ef0cf112e3d8a3094df25734107d1c0918f55ef7c84a632b2b061`
+- `armeabi-v7a/libnative-utils.so`: `2da8be506edc5226a0fec48c3efbf461b050cbd7fb21c0522b004ab6c8d36901`
 
 The corresponding source is available at the repository above at the pinned
 release/revisions. The included license text is packaged as
