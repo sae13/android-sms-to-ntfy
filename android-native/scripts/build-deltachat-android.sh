@@ -173,7 +173,9 @@ install -m 0644 "$SOURCE/LICENSE" "$DESTINATION/DELTACHAT-LICENSE.txt"
 install -m 0644 "$SOURCE/LICENSE" "$NOTICE_ASSET/LICENSE.txt"
 arm64_hash="$(sha256sum "$DESTINATION/arm64-v8a/libnative-utils.so" | cut -d ' ' -f 1)"
 armv7_hash="$(sha256sum "$DESTINATION/armeabi-v7a/libnative-utils.so" | cut -d ' ' -f 1)"
-python3 - "$DESTINATION/DELTACHAT-NOTICE.md" "$arm64_hash" "$armv7_hash" <<'PY'
+python3 - "$DESTINATION/DELTACHAT-NOTICE.md" "$arm64_hash" "$armv7_hash" \
+  "$DELTACHAT_TAG" "$DELTACHAT_COMMIT" "$DELTACHAT_CORE_COMMIT" \
+  "$DELTACHAT_RUST_TOOLCHAIN" "$ANDROID_NDK_VERSION" <<'PY'
 from pathlib import Path
 import sys
 
@@ -183,10 +185,10 @@ notice = f"""Delta Chat Android JNI native library
 This application bundles architecture-specific builds from:
 https://github.com/deltachat/deltachat-android
 
-Pinned Android release tag: v2.69.0
-Pinned Android source revision: 16077915337231143f9ae4c6fe7ed2fe920044b9
-Pinned core submodule revision: e322fdf157d8573db6e57aeefb7d3cdb1b272b19
-Build toolchain: Rust 1.91.1, Android NDK 26.3.11579264
+Pinned Android release tag: {sys.argv[4]}
+Pinned Android source revision: {sys.argv[5]}
+Pinned core submodule revision: {sys.argv[6]}
+Build toolchain: Rust {sys.argv[7]}, Android NDK {sys.argv[8]}
 License: Mozilla Public License 2.0 (MPL-2.0)
 
 The checked-in `com.b44t.messenger` and `chat.delta.rpc` bindings and the JNI
