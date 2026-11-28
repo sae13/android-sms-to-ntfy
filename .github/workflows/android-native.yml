@@ -94,13 +94,13 @@ jobs:
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
         run: |
-          for abi in arm64-v8a armeabi-v7a; do
-            test -s "android-native/app/src/main/jniLibs/$abi/libaether.so"
-          done
+          # Aether 2.4.0 needs API 29+ and its 32-bit ARM bindings do not build,
+          # so only the arm64 binary is packaged.
+          test -s "android-native/app/src/main/jniLibs/arm64-v8a/libaether.so"
           android-native/scripts/verify-deltachat-android.sh
           test -s android-native/app/src/main/assets/aether/AGPL-3.0.txt
           test -s android-native/app/src/main/jniLibs/DELTACHAT-LICENSE.txt
-          grep -q 6398931aeaa551248530cc164aea6d5f2c5fe4a2 android-native/app/src/main/assets/aether/NOTICE.md
+          grep -q d58f9d568083129ce2c767c85054021eb3ee6a38 android-native/app/src/main/assets/aether/NOTICE.md
           android-native/scripts/sync-deltachat-android.sh
           git diff --exit-code -- \
             android-native/app/src/main/java/com/b44t/messenger \
@@ -121,8 +121,8 @@ jobs:
       - name: Verify debug APK contains native cores and notices
         run: |
           unzip -Z1 android-native/app/build/outputs/apk/debug/app-debug.apk > "$RUNNER_TEMP/debug-apk-entries.txt"
+          grep -Fx "lib/arm64-v8a/libaether.so" "$RUNNER_TEMP/debug-apk-entries.txt"
           for abi in arm64-v8a armeabi-v7a; do
-            grep -Fx "lib/$abi/libaether.so" "$RUNNER_TEMP/debug-apk-entries.txt"
             grep -Fx "lib/$abi/libnative-utils.so" "$RUNNER_TEMP/debug-apk-entries.txt"
           done
           test "$(grep -Ec '^lib/(arm64-v8a|armeabi-v7a)/libnative-utils\.so$' "$RUNNER_TEMP/debug-apk-entries.txt")" = "2"

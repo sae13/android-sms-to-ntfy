@@ -11,7 +11,7 @@ ANDROID_PLATFORM="29"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SOURCE="${AETHER_SOURCE_DIR:-$ROOT/.aether-src}"
 OUT="${AETHER_OUTPUT_DIR:-$ROOT/app/src/main/jniLibs}"
-AETHER_ABIS="${AETHER_ABIS:-arm64-v8a armeabi-v7a}"
+AETHER_ABIS="${AETHER_ABIS:-arm64-v8a}"
 
 ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
 if [[ -z "${ANDROID_NDK_HOME:-}" ]]; then
@@ -117,9 +117,20 @@ done
 
 for abi in "${requested_abis[@]}"; do
   rust_target="${ABI_TARGETS[$abi]}"
-  # Mirror upstream's Android release workflow: cargo-ndk already hands bindgen a
-  # correct clang triple per ABI, and overriding it breaks armv7 (clang's triple is
-  # armv7a-..., so bindgen stops emitting BoringSSL's ErrLib enum alias).
+  # The host libclang does not search the NDK's resource headers by default, so
+  # bindgen needs them on its include path. Do not pass --target here: cargo-ndk
+  # already gives bindgen the right clang triple per ABI, and overriding it (with
+  # the Rust spelling, or even "armv7a-") makes bindgen skip BoringSSL's
+  # anonymous-enum alias `_bindgen_ty_1`, which breaks the armv7 build.
+  target_bindgen_var="BINDGEN_EXTRA_CLANG_ARGS_${rust_target//-/_}"
+  target_bindgen_args="${BINDGEN_EXTRA_CLANG_ARGS:-}"
+  if [[ -n "${!target_bindgen_var:-}" ]]; then
+    target_bindgen_args+=" ${!target_bindgen_var}"
+  fi
+  printf -v "$target_bindgen_var" -- '%s -I%s' \
+    "$target_bindgen_args" "$CLANG_RESOURCE_INCLUDE"
+  export "${target_bindgen_var?}"
+  # Upstream links libc++ statically so the APK needs no libc++_shared.so.
   target_cpplib_var="BORING_BSSL_RUST_CPPLIB_${rust_target//-/_}"
   export "${target_cpplib_var?}=static:-bundle=c++"
   (
@@ -129,7 +140,7 @@ for abi in "${requested_abis[@]}"; do
       --platform "$ANDROID_PLATFORM" \
       build --locked --release --bin aether
   )
-  unset "$target_cpplib_var"
+  unset "$target_bindgen_var" "$target_cpplib_var"
   mkdir -p "$OUT/$abi"
   install -m 0755 "$SOURCE/aether/target/$rust_target/release/aether" "$OUT/$abi/libaether.so"
   test -s "$OUT/$abi/libaether.so"
