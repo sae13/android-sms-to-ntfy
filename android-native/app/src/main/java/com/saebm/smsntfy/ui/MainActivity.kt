@@ -156,7 +156,7 @@ class MainActivity : AppCompatActivity() {
         tvConnectionStatus.text = "Aether: ${state.aetherStatus}"
 
         state.lastEvent?.let { event ->
-            tvLastEvent.text = "${event.type.toUpperCase()}: ${event.title} - ${event.message.take(80)}"
+            tvLastEvent.text = "${event.type.uppercase()}: ${event.title} - ${event.message.take(80)}"
             tvLastEvent.visibility = View.VISIBLE
         } ?: run {
             tvLastEvent.text = "No events yet"
