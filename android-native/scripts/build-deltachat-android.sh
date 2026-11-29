@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-DELTACHAT_TAG="v2.59.1"
-DELTACHAT_COMMIT="16077915337231143f9ae4c6fe7ed2fe920044b9"
-DELTACHAT_CORE_COMMIT="e322fdf157d8573db6e57aeefb7d3cdb1b272b19"
+DELTACHAT_TAG="v2.69.0"
+DELTACHAT_COMMIT="04e1861a02b9567027588945cb74a341f3f45da3"
+DELTACHAT_CORE_COMMIT="189c007b9a343eb4639892fc3defafbf9f367da3"
 DELTACHAT_RUST_TOOLCHAIN="1.91.1"
 ANDROID_NDK_VERSION="26.3.11579264"
 ANDROID_PLATFORM="21"
@@ -55,7 +55,10 @@ rustup target add --toolchain "$DELTACHAT_RUST_TOOLCHAIN" \
   aarch64-linux-android armv7-linux-androideabi
 
 # Follow upstream's reproducible-build settings while pinning the NDK path too.
-PINNED_NDK_LINK="${TMPDIR:-/tmp}/android-ndk-root"
+# OpenSSL records the compiler command line (including this prefix) in .rodata, so
+# the path must be identical on every machine. Never derive it from TMPDIR: a
+# per-user temporary directory silently changes the artifact bytes.
+PINNED_NDK_LINK="/tmp/android-ndk-root"
 if [[ -e "$PINNED_NDK_LINK" && ! -L "$PINNED_NDK_LINK" ]]; then
   echo "Refusing to replace non-symlink $PINNED_NDK_LINK." >&2
   exit 1
@@ -170,7 +173,9 @@ install -m 0644 "$SOURCE/LICENSE" "$DESTINATION/DELTACHAT-LICENSE.txt"
 install -m 0644 "$SOURCE/LICENSE" "$NOTICE_ASSET/LICENSE.txt"
 arm64_hash="$(sha256sum "$DESTINATION/arm64-v8a/libnative-utils.so" | cut -d ' ' -f 1)"
 armv7_hash="$(sha256sum "$DESTINATION/armeabi-v7a/libnative-utils.so" | cut -d ' ' -f 1)"
-python3 - "$DESTINATION/DELTACHAT-NOTICE.md" "$arm64_hash" "$armv7_hash" <<'PY'
+python3 - "$DESTINATION/DELTACHAT-NOTICE.md" "$arm64_hash" "$armv7_hash" \
+  "$DELTACHAT_TAG" "$DELTACHAT_COMMIT" "$DELTACHAT_CORE_COMMIT" \
+  "$DELTACHAT_RUST_TOOLCHAIN" "$ANDROID_NDK_VERSION" <<'PY'
 from pathlib import Path
 import sys
 
@@ -180,10 +185,10 @@ notice = f"""Delta Chat Android JNI native library
 This application bundles architecture-specific builds from:
 https://github.com/deltachat/deltachat-android
 
-Pinned Android release tag: v2.59.1
-Pinned Android source revision: 16077915337231143f9ae4c6fe7ed2fe920044b9
-Pinned core submodule revision: e322fdf157d8573db6e57aeefb7d3cdb1b272b19
-Build toolchain: Rust 1.91.1, Android NDK 26.3.11579264
+Pinned Android release tag: {sys.argv[4]}
+Pinned Android source revision: {sys.argv[5]}
+Pinned core submodule revision: {sys.argv[6]}
+Build toolchain: Rust {sys.argv[7]}, Android NDK {sys.argv[8]}
 License: Mozilla Public License 2.0 (MPL-2.0)
 
 The checked-in `com.b44t.messenger` and `chat.delta.rpc` bindings and the JNI

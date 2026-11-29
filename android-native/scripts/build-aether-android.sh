@@ -2,22 +2,25 @@
 set -euo pipefail
 
 AETHER_REPOSITORY="https://github.com/CluvexStudio/Aether.git"
-AETHER_TAG="v2.1.0"
-AETHER_COMMIT="6398931aeaa551248530cc164aea6d5f2c5fe4a2"
+AETHER_TAG="v2.4.0"
+AETHER_COMMIT="d58f9d568083129ce2c767c85054021eb3ee6a38"
 RUST_TOOLCHAIN="1.98.0"
 CARGO_NDK_VERSION="3.5.4"
 ANDROID_NDK_VERSION="26.3.11579264"
-ANDROID_PLATFORM="24"
+ANDROID_PLATFORM="29"
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SOURCE="${AETHER_SOURCE_DIR:-$ROOT/.aether-src}"
 OUT="${AETHER_OUTPUT_DIR:-$ROOT/app/src/main/jniLibs}"
-AETHER_ABIS="${AETHER_ABIS:-arm64-v8a armeabi-v7a}"
+AETHER_ABIS="${AETHER_ABIS:-arm64-v8a}"
 
 ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-}}"
 if [[ -z "${ANDROID_NDK_HOME:-}" ]]; then
   : "${ANDROID_SDK_ROOT:?Set ANDROID_SDK_ROOT/ANDROID_HOME or ANDROID_NDK_HOME}"
   ANDROID_NDK_HOME="$ANDROID_SDK_ROOT/ndk/$ANDROID_NDK_VERSION"
 fi
+# boring-sys (BoringSSL) aborts with "Please set ANDROID_NDK_HOME" unless the
+# variable reaches the build scripts, so export it rather than keeping it local.
+export ANDROID_NDK_HOME
 test -d "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt"
 shopt -s nullglob
 ndk_clang_candidates=("$ANDROID_NDK_HOME"/toolchains/llvm/prebuilt/*/bin/clang)
@@ -96,12 +99,16 @@ git -C "$SOURCE" clean -ffdx
 test "$(git -C "$SOURCE" rev-parse HEAD)" = "$AETHER_COMMIT"
 test -z "$(git -C "$SOURCE" status --porcelain --untracked-files=all)"
 test -f "$SOURCE/aether/Cargo.lock"
-test "$(python3 - "$SOURCE/aether/Cargo.toml" <<'PY'
+manifest_version="$(python3 - "$SOURCE/aether/Cargo.toml" <<'PY'
 import sys, tomllib
 with open(sys.argv[1], "rb") as manifest:
     print(tomllib.load(manifest)["package"]["version"])
 PY
-)" = "2.1.0"
+)"
+if [[ "$manifest_version" != "${AETHER_TAG#v}" ]]; then
+  echo "Aether manifest version $manifest_version does not match tag $AETHER_TAG." >&2
+  exit 1
+fi
 
 mkdir -p "$OUT"
 for abi in "${requested_abis[@]}"; do
@@ -110,15 +117,22 @@ done
 
 for abi in "${requested_abis[@]}"; do
   rust_target="${ABI_TARGETS[$abi]}"
+  # The host libclang does not search the NDK's resource headers by default, so
+  # bindgen needs them on its include path. Do not pass --target here: cargo-ndk
+  # already gives bindgen the right clang triple per ABI, and overriding it (with
+  # the Rust spelling, or even "armv7a-") makes bindgen skip BoringSSL's
+  # anonymous-enum alias `_bindgen_ty_1`, which breaks the armv7 build.
   target_bindgen_var="BINDGEN_EXTRA_CLANG_ARGS_${rust_target//-/_}"
   target_bindgen_args="${BINDGEN_EXTRA_CLANG_ARGS:-}"
   if [[ -n "${!target_bindgen_var:-}" ]]; then
     target_bindgen_args+=" ${!target_bindgen_var}"
   fi
-  # Bionic exposes fixed-width integer types according to the selected API.
-  printf -v "$target_bindgen_var" -- '%s --target=%s -D__ANDROID_API__=%s -I%s' \
-    "$target_bindgen_args" "$rust_target" "${ANDROID_PLATFORM#android-}" "$CLANG_RESOURCE_INCLUDE"
+  printf -v "$target_bindgen_var" -- '%s -I%s' \
+    "$target_bindgen_args" "$CLANG_RESOURCE_INCLUDE"
   export "${target_bindgen_var?}"
+  # Upstream links libc++ statically so the APK needs no libc++_shared.so.
+  target_cpplib_var="BORING_BSSL_RUST_CPPLIB_${rust_target//-/_}"
+  export "${target_cpplib_var?}=static:-bundle=c++"
   (
     cd "$SOURCE/aether"
     cargo +"$RUST_TOOLCHAIN" ndk \
@@ -126,7 +140,7 @@ for abi in "${requested_abis[@]}"; do
       --platform "$ANDROID_PLATFORM" \
       build --locked --release --bin aether
   )
-  unset "$target_bindgen_var"
+  unset "$target_bindgen_var" "$target_cpplib_var"
   mkdir -p "$OUT/$abi"
   install -m 0755 "$SOURCE/aether/target/$rust_target/release/aether" "$OUT/$abi/libaether.so"
   test -s "$OUT/$abi/libaether.so"

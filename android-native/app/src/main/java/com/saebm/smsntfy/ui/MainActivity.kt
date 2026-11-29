@@ -18,6 +18,9 @@ import androidx.lifecycle.lifecycleScope
 import com.saebm.smsntfy.R
 import com.saebm.smsntfy.service.SmsForwardingService
 import com.saebm.smsntfy.update.ReleaseUpdateChecker
+import com.saebm.smsntfy.util.AutostartHelper
+import com.saebm.smsntfy.util.AutostartPolicy
+import com.saebm.smsntfy.util.BatteryOptimizationHelper
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 
@@ -88,6 +91,22 @@ class MainActivity : AppCompatActivity() {
             openBatteryOptimizationSettings()
         }
 
+        // Vendor autostart permission: only shown on skins that run their own killer
+        findViewById<View>(R.id.btnAutostart).apply {
+            visibility = if (
+                AutostartPolicy.requiresManualAutostart(Build.MANUFACTURER, Build.BRAND)
+            ) View.VISIBLE else View.GONE
+            setOnClickListener {
+                if (!AutostartHelper.openAutostartSettings(this@MainActivity)) {
+                    Toast.makeText(
+                        this@MainActivity,
+                        getString(R.string.autostart_unavailable),
+                        Toast.LENGTH_SHORT
+                    ).show()
+                }
+            }
+        }
+
         // View logs
         findViewById<View>(R.id.btnViewLogs).setOnClickListener {
             startActivity(Intent(this, LogsActivity::class.java))
@@ -137,7 +156,7 @@ class MainActivity : AppCompatActivity() {
         tvConnectionStatus.text = "Aether: ${state.aetherStatus}"
 
         state.lastEvent?.let { event ->
-            tvLastEvent.text = "${event.type.toUpperCase()}: ${event.title} - ${event.message.take(80)}"
+            tvLastEvent.text = "${event.type.uppercase()}: ${event.title} - ${event.message.take(80)}"
             tvLastEvent.visibility = View.VISIBLE
         } ?: run {
             tvLastEvent.text = "No events yet"
@@ -206,9 +225,23 @@ class MainActivity : AppCompatActivity() {
         }
 
     private fun openBatteryOptimizationSettings() {
-        val intent = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
+        if (BatteryOptimizationHelper.isBatteryOptimizationDisabled(this)) {
+            // Already exempt from Doze; on vendor skins the killer is the next gate.
+            if (AutostartPolicy.requiresManualAutostart(Build.MANUFACTURER, Build.BRAND)) {
+                AutostartHelper.openAutostartSettings(this)
+            } else {
+                BatteryOptimizationHelper.openBatteryOptimizationSettings(this)
+            }
+            return
+        }
+
+        val request = Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS).apply {
             data = android.net.Uri.parse("package:$packageName")
         }
-        startActivity(intent)
+        try {
+            startActivity(request)
+        } catch (_: ActivityNotFoundException) {
+            BatteryOptimizationHelper.openBatteryOptimizationSettings(this)
+        }
     }
 }

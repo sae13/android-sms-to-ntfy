@@ -8,6 +8,12 @@ import java.io.IOException
 /** Resolves the packaged Aether executable from Android's native library directory. */
 class AetherBinaryManager(private val context: Context) {
     fun prepare(): File {
+        if (!isSupportedPlatform(Build.VERSION.SDK_INT)) {
+            throw IOException(
+                "Aether requires Android ${MIN_SDK_FOR_BINARY}+; " +
+                    "this device runs API ${Build.VERSION.SDK_INT}"
+            )
+        }
         val abi = selectAbi(Build.SUPPORTED_ABIS?.toList().orEmpty())
             ?: throw IOException("No supported Aether ABI")
         val name = libraryName(abi) ?: throw IOException("No packaged Aether binary for ABI: $abi")
@@ -20,6 +26,15 @@ class AetherBinaryManager(private val context: Context) {
 
     companion object {
         private val supportedAbis = setOf("arm64-v8a", "armeabi-v7a")
+
+        /**
+         * Aether v2.4.0 and later ship Android binaries that link against API 29
+         * symbols, while the app itself still supports API 24. Devices below the
+         * floor must fall back to the direct route instead of loading the binary.
+         */
+        const val MIN_SDK_FOR_BINARY = 29
+
+        fun isSupportedPlatform(sdkInt: Int): Boolean = sdkInt >= MIN_SDK_FOR_BINARY
 
         fun selectAbi(abis: List<String>): String? = abis.firstOrNull { it in supportedAbis }
 

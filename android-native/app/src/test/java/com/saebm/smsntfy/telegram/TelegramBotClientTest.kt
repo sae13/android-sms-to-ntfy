@@ -6,6 +6,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.runBlocking
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.EventListener
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.Protocol
 import okhttp3.Request
@@ -17,6 +18,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import kotlin.reflect.KClass
 
 class TelegramBotClientTest {
     @Test
@@ -91,7 +93,19 @@ class TelegramBotClientTest {
         )
     }
 
-    private class BlockingCall : Call {
+    /**
+     * OkHttp 5 adds event-listener and tag members to [Call]; this base class keeps
+     * the test doubles focused on the behavior each test exercises.
+     */
+    private abstract class FakeCall : Call {
+        override fun addEventListener(eventListener: EventListener) = Unit
+        override fun <T : Any> tag(type: KClass<T>): T? = null
+        override fun <T> tag(type: Class<out T>): T? = null
+        override fun <T : Any> tag(type: KClass<T>, computeIfAbsent: () -> T): T = computeIfAbsent()
+        override fun <T : Any> tag(type: Class<T>, computeIfAbsent: () -> T): T = computeIfAbsent()
+    }
+
+    private class BlockingCall : FakeCall() {
         private val started = java.util.concurrent.CountDownLatch(1)
         @Volatile private var canceled = false
 
@@ -106,7 +120,7 @@ class TelegramBotClientTest {
         override fun clone(): Call = this
     }
 
-    private class ImmediateFailureCall : Call {
+    private class ImmediateFailureCall : FakeCall() {
         override fun enqueue(responseCallback: Callback) = responseCallback.onFailure(this, IOException("connect failed"))
         override fun cancel() = Unit
         override fun isCanceled(): Boolean = false
@@ -121,7 +135,7 @@ class TelegramBotClientTest {
         private val outgoingRequest: Request,
         private val statusCode: Int,
         private val responseBody: String
-    ) : Call {
+    ) : FakeCall() {
         override fun enqueue(responseCallback: Callback) {
             responseCallback.onResponse(
                 this,

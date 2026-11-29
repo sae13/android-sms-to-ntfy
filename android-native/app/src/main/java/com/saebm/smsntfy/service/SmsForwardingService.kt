@@ -83,6 +83,7 @@ class SmsForwardingService : Service() {
     override fun onCreate() {
         super.onCreate()
         Log.d(TAG, "Service created")
+        ServicePresence.markRunning()
 
         createNotificationChannel()
     }
@@ -174,6 +175,7 @@ class SmsForwardingService : Service() {
     private fun startServiceInternal() {
         Log.d(TAG, "Starting foreground service")
         prefs?.isServiceRunning = true
+        ServiceWatchdog.schedule(this)
 
         val currentPrefs = prefs
         if (currentPrefs?.telegramEnabled == true && AetherSessionPolicy.shouldKeepAlive(
@@ -218,6 +220,7 @@ class SmsForwardingService : Service() {
     private fun stopServiceInternal() {
         Log.d(TAG, "Stopping foreground service")
         prefs?.isServiceRunning = false
+        ServiceWatchdog.cancel(this)
 
         stopCallListener()
         ioScope.launch {
@@ -558,8 +561,18 @@ class SmsForwardingService : Service() {
         }
     }
 
+    override fun onTaskRemoved(rootIntent: Intent?) {
+        // stopWithTask=false keeps the service alive; re-arming the watchdog covers
+        // vendors that kill the process when the task is swiped away.
+        if (prefs?.isServiceRunning == true) {
+            ServiceWatchdog.schedule(this)
+        }
+        super.onTaskRemoved(rootIntent)
+    }
+
     override fun onDestroy() {
         Log.d(TAG, "Service destroyed")
+        ServicePresence.markStopped()
         stopCallListener()
         runBlocking {
             withTimeoutOrNull(AetherSessionManager.STOP_TIMEOUT_MS + 500L) {
