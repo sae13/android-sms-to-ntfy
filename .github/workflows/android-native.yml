@@ -366,8 +366,8 @@ jobs:
           grep -Fx 'assets/aether/NOTICE.md' "$RUNNER_TEMP/release-apk-entries.txt"
           grep -Fx 'assets/deltachat/LICENSE.txt' "$RUNNER_TEMP/release-apk-entries.txt"
           grep -Fx 'assets/deltachat/NOTICE.md' "$RUNNER_TEMP/release-apk-entries.txt"
-          unzip -p "$RELEASE_APK" assets/aether/NOTICE.md | grep -q 6398931aeaa551248530cc164aea6d5f2c5fe4a2
-          unzip -p "$RELEASE_APK" assets/deltachat/NOTICE.md | grep -q 16077915337231143f9ae4c6fe7ed2fe920044b9
+          unzip -p "$RELEASE_APK" assets/aether/NOTICE.md | grep -q d58f9d568083129ce2c767c85054021eb3ee6a38
+          unzip -p "$RELEASE_APK" assets/deltachat/NOTICE.md | grep -q 04e1861a02b9567027588945cb74a341f3f45da3
           cp "$RELEASE_APK" "$RUNNER_TEMP/$RELEASE_ASSET"
 
       - name: Upload per-ABI release artifact

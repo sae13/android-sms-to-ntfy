@@ -22,7 +22,7 @@ jobs:
         include:
           - dependency: Aether
             repository: CluvexStudio/Aether
-            pinned_tag: v2.1.0
+            pinned_tag: v2.4.0
           - dependency: Delta Chat Android
             repository: deltachat/deltachat-android
             pinned_tag: v2.69.0
