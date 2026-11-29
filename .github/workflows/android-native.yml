@@ -243,7 +243,12 @@ jobs:
           printf 'version_name=%s\n' "$VERSION_NAME" >> "$GITHUB_OUTPUT"
 
   release:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+    # A skipped ancestor (the optional ARM smoke test) propagates through the needs
+    # graph, so every downstream job must opt out with `always()` and then re-check
+    # the real result it depends on.
+    if: |
+      always() && github.event_name == 'workflow_dispatch' && inputs.publish_release &&
+      needs.validate-release-metadata.result == 'success'
     needs: validate-release-metadata
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -374,7 +379,9 @@ jobs:
           retention-days: 7
 
   publish-release:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+    if: |
+      always() && github.event_name == 'workflow_dispatch' && inputs.publish_release &&
+      needs.validate-release-metadata.result == 'success' && needs.release.result == 'success'
     needs: [validate-release-metadata, release]
     runs-on: ubuntu-latest
     permissions:
