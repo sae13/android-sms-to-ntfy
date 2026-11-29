@@ -29,6 +29,11 @@ on:
         description: 'Android versionName for the production release'
         required: false
         type: string
+      run_arm_smoke:
+        description: 'Run the instrumentation smoke test on a self-hosted ARM runner (requires a registered [self-hosted, linux, arm64] runner)'
+        required: false
+        default: false
+        type: boolean
 
 permissions:
   contents: read
@@ -143,7 +148,7 @@ jobs:
           retention-days: 1
 
   arm-device-smoke:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_release
+    if: github.event_name == 'workflow_dispatch' && inputs.publish_release && inputs.run_arm_smoke
     needs: build
     runs-on: [self-hosted, linux, arm64]
     timeout-minutes: 20
@@ -190,8 +195,13 @@ jobs:
           ! grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|shortMsg=Process crashed' "$RUNNER_TEMP/instrumentation.txt"
 
   validate-release-metadata:
-    if: github.event_name == 'workflow_dispatch' && inputs.publish_release
-    needs: arm-device-smoke
+    # `always()` keeps this job running when the optional ARM smoke test is skipped,
+    # while the explicit result check still blocks publishing if it ran and failed.
+    if: |
+      always() && github.event_name == 'workflow_dispatch' && inputs.publish_release &&
+      needs.build.result == 'success' &&
+      (needs.arm-device-smoke.result == 'success' || needs.arm-device-smoke.result == 'skipped')
+    needs: [build, arm-device-smoke]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -301,7 +311,11 @@ jobs:
           LIBCLANG_PATH: /usr/lib/llvm-18/lib
           CLANG_RESOURCE_INCLUDE: /usr/lib/llvm-18/lib/clang/18/include
         run: |
-          android-native/scripts/build-aether-android.sh
+          # Aether v2.4.0 has no 32-bit ARM binary, so the armeabi-v7a release leg
+          # ships Delta Chat only and the app falls back to the direct route there.
+          if [[ "$ANDROID_RELEASE_ABI" == "arm64-v8a" ]]; then
+            android-native/scripts/build-aether-android.sh
+          fi
           android-native/scripts/build-deltachat-android.sh
 
       - name: Restore stable release keystore
@@ -334,10 +348,14 @@ jobs:
           sha256sum "$RELEASE_APK"
           unzip -t "$RELEASE_APK"
           unzip -Z1 "$RELEASE_APK" > "$RUNNER_TEMP/release-apk-entries.txt"
-          grep -Fx "lib/$ANDROID_RELEASE_ABI/libaether.so" "$RUNNER_TEMP/release-apk-entries.txt"
-          test "$(grep -Ec '^lib/(arm64-v8a|armeabi-v7a)/libaether\.so$' "$RUNNER_TEMP/release-apk-entries.txt")" = "1"
           grep -Fx "lib/$ANDROID_RELEASE_ABI/libnative-utils.so" "$RUNNER_TEMP/release-apk-entries.txt"
           test "$(grep -Ec '^lib/(arm64-v8a|armeabi-v7a)/libnative-utils\.so$' "$RUNNER_TEMP/release-apk-entries.txt")" = "1"
+          if [[ "$ANDROID_RELEASE_ABI" == "arm64-v8a" ]]; then
+            grep -Fx "lib/$ANDROID_RELEASE_ABI/libaether.so" "$RUNNER_TEMP/release-apk-entries.txt"
+            test "$(grep -Ec '^lib/(arm64-v8a|armeabi-v7a)/libaether\.so$' "$RUNNER_TEMP/release-apk-entries.txt")" = "1"
+          else
+            ! grep -Eq '^lib/.*/libaether\.so$' "$RUNNER_TEMP/release-apk-entries.txt"
+          fi
           ! grep -Eq '^lib/(arm64-v8a|armeabi-v7a)/libdeltachat\.so$' "$RUNNER_TEMP/release-apk-entries.txt"
           grep -Fx 'assets/aether/AGPL-3.0.txt' "$RUNNER_TEMP/release-apk-entries.txt"
           grep -Fx 'assets/aether/NOTICE.md' "$RUNNER_TEMP/release-apk-entries.txt"
