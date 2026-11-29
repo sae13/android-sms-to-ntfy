@@ -82,15 +82,26 @@ jobs:
       - name: Install host libclang for bindgen
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends libclang-18-dev
-          test -f /usr/lib/llvm-18/lib/libclang.so
+          # ubuntu-latest moved to Ubuntu 26.04, which no longer ships libclang-18.
+          # Install the newest available LLVM and export the paths the build needs.
+          installed=""
+          for version in 21 20 19 18; do
+            if sudo apt-get install -y --no-install-recommends "libclang-${version}-dev"; then
+              installed="$version"
+              break
+            fi
+          done
+          test -n "$installed"
+          test -f "/usr/lib/llvm-${installed}/lib/libclang.so"
+          test -d "/usr/lib/llvm-${installed}/lib/clang/${installed}/include"
+          echo "LIBCLANG_PATH=/usr/lib/llvm-${installed}/lib" >> "$GITHUB_ENV"
+          echo "CLANG_RESOURCE_INCLUDE=/usr/lib/llvm-${installed}/lib/clang/${installed}/include" >> "$GITHUB_ENV"
+          echo "Using host libclang ${installed}"
 
       - name: Build pinned native cores
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
           ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
-          LIBCLANG_PATH: /usr/lib/llvm-18/lib
-          CLANG_RESOURCE_INCLUDE: /usr/lib/llvm-18/lib/clang/18/include
         run: |
           android-native/scripts/build-aether-android.sh
           android-native/scripts/build-deltachat-android.sh
@@ -306,15 +317,26 @@ jobs:
       - name: Install host libclang for bindgen
         run: |
           sudo apt-get update
-          sudo apt-get install --no-install-recommends libclang-18-dev
-          test -f /usr/lib/llvm-18/lib/libclang.so
+          # ubuntu-latest moved to Ubuntu 26.04, which no longer ships libclang-18.
+          # Install the newest available LLVM and export the paths the build needs.
+          installed=""
+          for version in 21 20 19 18; do
+            if sudo apt-get install -y --no-install-recommends "libclang-${version}-dev"; then
+              installed="$version"
+              break
+            fi
+          done
+          test -n "$installed"
+          test -f "/usr/lib/llvm-${installed}/lib/libclang.so"
+          test -d "/usr/lib/llvm-${installed}/lib/clang/${installed}/include"
+          echo "LIBCLANG_PATH=/usr/lib/llvm-${installed}/lib" >> "$GITHUB_ENV"
+          echo "CLANG_RESOURCE_INCLUDE=/usr/lib/llvm-${installed}/lib/clang/${installed}/include" >> "$GITHUB_ENV"
+          echo "Using host libclang ${installed}"
 
       - name: Build pinned native cores
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
           ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
-          LIBCLANG_PATH: /usr/lib/llvm-18/lib
-          CLANG_RESOURCE_INCLUDE: /usr/lib/llvm-18/lib/clang/18/include
         run: |
           # Aether v2.4.0 has no 32-bit ARM binary, so the armeabi-v7a release leg
           # ships Delta Chat only and the app falls back to the direct route there.
