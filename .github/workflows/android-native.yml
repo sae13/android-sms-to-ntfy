@@ -110,13 +110,13 @@ jobs:
         env:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
         run: |
-          # Aether 2.4.0 needs API 29+ and its 32-bit ARM bindings do not build,
+          # Aether 2.5.0 needs API 29+ and its 32-bit ARM bindings do not build,
           # so only the arm64 binary is packaged.
           test -s "android-native/app/src/main/jniLibs/arm64-v8a/libaether.so"
           android-native/scripts/verify-deltachat-android.sh
           test -s android-native/app/src/main/assets/aether/AGPL-3.0.txt
           test -s android-native/app/src/main/jniLibs/DELTACHAT-LICENSE.txt
-          grep -q d58f9d568083129ce2c767c85054021eb3ee6a38 android-native/app/src/main/assets/aether/NOTICE.md
+          grep -q 88393a60b4976f334446ce59f125fa7426fa4ec7 android-native/app/src/main/assets/aether/NOTICE.md
           android-native/scripts/sync-deltachat-android.sh
           git diff --exit-code -- \
             android-native/app/src/main/java/com/b44t/messenger \
@@ -338,7 +338,7 @@ jobs:
           ANDROID_NDK_HOME: ${{ steps.ndk.outputs.ndk-path }}
           ANDROID_NDK_ROOT: ${{ steps.ndk.outputs.ndk-path }}
         run: |
-          # Aether v2.4.0 has no 32-bit ARM binary, so the armeabi-v7a release leg
+          # Aether v2.5.0 has no 32-bit ARM binary, so the armeabi-v7a release leg
           # ships Delta Chat only and the app falls back to the direct route there.
           if [[ "$ANDROID_RELEASE_ABI" == "arm64-v8a" ]]; then
             android-native/scripts/build-aether-android.sh
@@ -388,7 +388,7 @@ jobs:
           grep -Fx 'assets/aether/NOTICE.md' "$RUNNER_TEMP/release-apk-entries.txt"
           grep -Fx 'assets/deltachat/LICENSE.txt' "$RUNNER_TEMP/release-apk-entries.txt"
           grep -Fx 'assets/deltachat/NOTICE.md' "$RUNNER_TEMP/release-apk-entries.txt"
-          unzip -p "$RELEASE_APK" assets/aether/NOTICE.md | grep -q d58f9d568083129ce2c767c85054021eb3ee6a38
+          unzip -p "$RELEASE_APK" assets/aether/NOTICE.md | grep -q 88393a60b4976f334446ce59f125fa7426fa4ec7
           unzip -p "$RELEASE_APK" assets/deltachat/NOTICE.md | grep -q 04e1861a02b9567027588945cb74a341f3f45da3
           cp "$RELEASE_APK" "$RUNNER_TEMP/$RELEASE_ASSET"
 
