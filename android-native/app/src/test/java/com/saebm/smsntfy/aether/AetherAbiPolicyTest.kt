@@ -24,7 +24,7 @@ class AetherAbiPolicyTest {
 
     @Test
     fun platformsBelowTheBinaryFloorAreRejected() {
-        // Aether 2.4.0 links against API 29; the app still installs on API 24.
+        // Aether 2.5.0 links against API 29; the app still installs on API 24.
         assertFalse(AetherBinaryManager.isSupportedPlatform(24))
         assertFalse(AetherBinaryManager.isSupportedPlatform(28))
         assertTrue(AetherBinaryManager.isSupportedPlatform(29))

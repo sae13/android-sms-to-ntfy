@@ -7,12 +7,12 @@ import org.junit.Test
 
 class ReleaseVersionRegressionTest {
     @Test
-    fun `version 19 release is visible to an installed version 18`() {
-        assertEquals(19, BuildConfig.VERSION_CODE)
-        assertEquals("1.0.19", BuildConfig.VERSION_NAME)
+    fun `version 20 release is visible to an installed version 19`() {
+        assertEquals(20, BuildConfig.VERSION_CODE)
+        assertEquals("1.0.20", BuildConfig.VERSION_NAME)
 
         val update = ReleaseUpdatePolicy.availableUpdate(
-            currentVersionCode = 18,
+            currentVersionCode = 19,
             release = ReleaseInfo(
                 versionCode = BuildConfig.VERSION_CODE,
                 versionName = BuildConfig.VERSION_NAME,

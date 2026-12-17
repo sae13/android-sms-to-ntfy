@@ -25,9 +25,9 @@ val releaseVersionCode = releaseVersionCodeOverride
         }
         parsed.toInt()
     }
-    .orElse(19)
+    .orElse(20)
 val releaseVersionName = releaseVersionNameOverride
-    .orElse("1.0.19")
+    .orElse("1.0.20")
 val releaseAbi = providers.environmentVariable("ANDROID_RELEASE_ABI")
     .orElse("")
 
@@ -126,7 +126,7 @@ tasks.matching { it.name == "assembleRelease" || it.name == "bundleRelease" }.co
 
 dependencies {
     // Core Android
-    implementation("androidx.core:core-ktx:1.19.1")
+    implementation("androidx.core:core-ktx:1.20.0")
     implementation("androidx.activity:activity-ktx:1.13.0")
     implementation("androidx.preference:preference-ktx:1.2.1")
     implementation("androidx.appcompat:appcompat:1.8.0")
@@ -146,7 +146,7 @@ dependencies {
     implementation("com.squareup.okhttp3:okhttp:5.5.1")
     
     // Official Delta Chat JSON-RPC Java binding
-    implementation("com.fasterxml.jackson.core:jackson-databind:2.23.0")
+    implementation("com.fasterxml.jackson.core:jackson-databind:2.23.1")
 
     // JSON (Moshi)
     implementation("com.squareup.moshi:moshi:1.15.2")

@@ -28,7 +28,7 @@ class AetherBinaryManager(private val context: Context) {
         private val supportedAbis = setOf("arm64-v8a", "armeabi-v7a")
 
         /**
-         * Aether v2.4.0 and later ship Android binaries that link against API 29
+         * Aether v2.4.0 and later (currently v2.5.0) ship Android binaries that link against API 29
          * symbols, while the app itself still supports API 24. Devices below the
          * floor must fall back to the direct route instead of loading the binary.
          */
